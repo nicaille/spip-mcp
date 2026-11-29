@@ -76,6 +76,10 @@ function mcp_journaliser(
  * @return int Nombre de lignes supprimées.
  */
 function mcp_purger(): int {
+	// La purge est appelée par le cron, qui n'arrive pas toujours par le même
+	// chemin que les requêtes ordinaires.
+	include_spip('base/abstract_sql');
+
 	$supprimees = 0;
 
 	$jours = max(1, (int) _MCP_JOURNAL_JOURS);
