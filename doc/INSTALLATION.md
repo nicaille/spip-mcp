@@ -224,10 +224,13 @@ tables changent —, compléter `CHANGELOG.md`, pousser sur `main` :
 git commit -am "Version 1.0.1" && git push
 ```
 
-Le workflow `.github/workflows/publier.yml` prend la suite : il vérifie la
-syntaxe de tous les fichiers PHP et la lisibilité du manifeste, pose
-l'étiquette `v1.0.1`, régénère `depot.xml` et le remet sur `main`, puis crée
-une release dont les notes sont la section correspondante du journal.
+Le workflow `.github/workflows/publier.yml` prend la suite. Il vérifie la
+syntaxe de tous les fichiers PHP et la lisibilité du manifeste, puis **installe
+le plugin sur un SPIP neuf depuis cette source même** et le met à jour depuis
+la version précédente (voir [`tests/`](../tests/README.md)). Si l'un des deux
+parcours échoue, rien n'est publié. Sinon il pose l'étiquette `v1.0.1`,
+régénère `depot.xml` et le remet sur `main`, puis crée une release dont les
+notes sont la section correspondante du journal.
 
 Il ne fait rien si l'étiquette existe déjà, donc on peut le relancer sans
 risque — à la main depuis l'onglet Actions, au besoin. Et comme il pousse avec

@@ -5,9 +5,12 @@
 # `main`. Le reste se fait ici :
 #
 #   1. la syntaxe de tous les fichiers PHP est vérifiée ;
-#   2. si l'étiquette `v<version>` n'existe pas encore, elle est posée ;
-#   3. `depot.xml` est régénéré et remis sur `main` s'il a bougé ;
-#   4. une release est créée si elle manque, avec la section du journal
+#   2. le plugin est installé sur un SPIP neuf depuis sa propre source de
+#      plugins, et mis à jour depuis la version précédente — si l'un des deux
+#      parcours échoue, rien n'est publié ;
+#   3. si l'étiquette `v<version>` n'existe pas encore, elle est posée ;
+#   4. `depot.xml` est régénéré et remis sur `main` s'il a bougé ;
+#   5. une release est créée si elle manque, avec la section du journal
 #      correspondante pour notes.
 #
 # Chaque étape se contente de remettre en accord ce qui ne l'est pas : rien
@@ -67,9 +70,39 @@ jobs:
               . " (schéma " . $x["schema"] . ", SPIP " . $x["compatibilite"] . ")\n";
           '
 
+  installer:
+    name: Installer sur SPIP ${{ matrix.spip }}
+    needs: verifier
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Une ligne par version de SPIP à couvrir. Le plugin se déclare
+        # compatible `[4.4.0;5.*]` ; ajouter ici une 5.0.x dès qu'elle est
+        # publiée sur files.spip.net suffit à l'inclure.
+        spip: ['4.4.32']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Le banc d'essai fabrique une source de plugins à partir des
+          # étiquettes : il lui faut l'historique et les étiquettes.
+          fetch-depth: 0
+
+      - name: PHP et ses extensions
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            php-cli php-sqlite3 php-zip php-xml php-mbstring php-curl php-gd
+          php -v
+
+      - name: Installer le plugin et le mettre à jour
+        env:
+          VERSION_SPIP: ${{ matrix.spip }}
+        run: tests/verifier.sh "$VERSION_SPIP"
+
   publier:
     name: Étiqueter et publier
-    needs: verifier
+    needs: [verifier, installer]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
