@@ -1,23 +1,30 @@
 # Étiqueter une version et republier la source de plugins, sans geste manuel.
 #
-# Publier une version tient désormais en un commit : monter `version` (et
-# `schema` si les tables changent) dans `paquet.xml`, compléter `CHANGELOG.md`,
-# pousser sur `main`. Le reste se fait ici :
+# Publier une version tient en un commit : monter `version` (et `schema` si les
+# tables changent) dans `paquet.xml`, compléter `CHANGELOG.md`, pousser sur
+# `main`. Le reste se fait ici :
 #
 #   1. la syntaxe de tous les fichiers PHP est vérifiée ;
 #   2. si l'étiquette `v<version>` n'existe pas encore, elle est posée ;
-#   3. `depot.xml` est régénéré et remis sur `main` ;
-#   4. une release GitHub est créée, avec la section du journal pour notes.
+#   3. `depot.xml` est régénéré et remis sur `main` s'il a bougé ;
+#   4. une release est créée si elle manque, avec la section du journal
+#      correspondante pour notes.
 #
-# Rien ne se produit si l'étiquette existe déjà : le workflow est idempotent,
-# on peut le relancer sans risque. Et comme la poussée est faite avec
-# `GITHUB_TOKEN`, elle ne redéclenche pas ce workflow : pas de boucle.
+# Chaque étape se contente de remettre en accord ce qui ne l'est pas : rien
+# n'est refait deux fois, rien ne casse si une exécution précédente s'est
+# arrêtée au milieu. On peut donc relancer le workflow à volonté, depuis
+# l'onglet Actions, pour rattraper un état incomplet.
+#
+# Les valeurs calculées passent par l'environnement et non par interpolation
+# dans le script : du texte venant du journal des versions n'a pas à pouvoir
+# devenir du shell.
 
 name: Publier
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -35,7 +42,6 @@ jobs:
 
       - name: Syntaxe de tous les fichiers PHP
         run: |
-          echo "::group::php -l"
           code=0
           while IFS= read -r -d '' fichier; do
             if ! php -l "$fichier" > /dev/null 2>&1; then
@@ -43,7 +49,6 @@ jobs:
               code=1
             fi
           done < <(find . -name '*.php' -not -path './.git/*' -print0)
-          echo "::endgroup::"
           exit $code
 
       - name: Le manifeste est lisible et versionné
@@ -54,6 +59,10 @@ jobs:
             foreach (["prefix", "version", "schema", "compatibilite"] as $a) {
               if ((string) $x[$a] === "") { fwrite(STDERR, "attribut $a absent de <paquet>\n"); exit(1); }
             }
+            if (!preg_match("/^\d+(\.\d+)*$/", (string) $x["version"])) {
+              fwrite(STDERR, "version « " . $x["version"] . " » hors du format attendu\n");
+              exit(1);
+            }
             echo "paquet.xml : " . $x["prefix"] . " " . $x["version"]
               . " (schéma " . $x["schema"] . ", SPIP " . $x["compatibilite"] . ")\n";
           '
@@ -61,6 +70,7 @@ jobs:
   publier:
     name: Étiqueter et publier
     needs: verifier
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -79,7 +89,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           if git rev-parse -q --verify "refs/tags/v$version" > /dev/null; then
             echo "a_poser=non" >> "$GITHUB_OUTPUT"
-            echo "L'étiquette v$version existe déjà : rien à publier."
+            echo "L'étiquette v$version existe déjà."
           else
             echo "a_poser=oui" >> "$GITHUB_OUTPUT"
             echo "L'étiquette v$version va être posée."
@@ -87,33 +97,33 @@ jobs:
 
       - name: Poser l'étiquette
         if: steps.version.outputs.a_poser == 'oui'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git tag -a "v${{ steps.version.outputs.version }}" \
-            -m "Version ${{ steps.version.outputs.version }}"
-          git push origin "refs/tags/v${{ steps.version.outputs.version }}"
+          git tag -a "v$VERSION" -m "Version $VERSION"
+          git push origin "refs/tags/v$VERSION"
 
       - name: Régénérer la source de plugins
-        if: steps.version.outputs.a_poser == 'oui'
         run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           php tools/generer-depot.php
           if git diff --quiet -- depot.xml; then
-            echo "depot.xml est déjà à jour."
+            echo "depot.xml est déjà en accord avec les étiquettes."
           else
             git add depot.xml
-            git commit -m "Régénère la source pour la version ${{ steps.version.outputs.version }}"
+            git commit -m "Régénère la source de plugins"
             git push origin HEAD:main
           fi
 
       - name: Notes de version, depuis le journal
-        if: steps.version.outputs.a_poser == 'oui'
-        id: notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          version='${{ steps.version.outputs.version }}'
           {
-            echo 'corps<<FIN_DES_NOTES'
-            awk -v v="$version" '
+            awk -v v="$VERSION" '
               index($0, "## " v) == 1 { dedans = 1; next }
               dedans && /^## / { exit }
               dedans { print }
@@ -125,21 +135,21 @@ jobs:
             echo '```'
             echo 'https://raw.githubusercontent.com/nicaille/spip-mcp/main/depot.xml'
             echo '```'
-            echo 'FIN_DES_NOTES'
-          } >> "$GITHUB_OUTPUT"
+          } > "$RUNNER_TEMP/notes.md"
+          echo "::group::Notes de la version $VERSION"
+          cat "$RUNNER_TEMP/notes.md"
+          echo "::endgroup::"
 
-      - name: Créer la release
-        if: steps.version.outputs.a_poser == 'oui'
+      - name: Créer la release si elle manque
         env:
+          VERSION: ${{ steps.version.outputs.version }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          version='${{ steps.version.outputs.version }}'
-          if gh release view "v$version" > /dev/null 2>&1; then
-            echo "La release v$version existe déjà."
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "La release v$VERSION existe déjà."
           else
-            printf '%s' '${{ steps.notes.outputs.corps }}' > /tmp/notes.md
-            gh release create "v$version" \
-              --title "Serveur MCP $version" \
-              --notes-file /tmp/notes.md \
+            gh release create "v$VERSION" \
+              --title "Serveur MCP $VERSION" \
+              --notes-file "$RUNNER_TEMP/notes.md" \
               --verify-tag
           fi
