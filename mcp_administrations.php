@@ -24,6 +24,17 @@ function mcp_upgrade($nom_meta_base_version, $version_cible) {
 		['mcp_installer_configuration_defaut'],
 	];
 
+	// Réparation. Jusqu'en 1.0.0, l'installation pouvait enregistrer sa version
+	// sans avoir créé une seule table (voir `mcp_creer_tables`). Un site dans
+	// cet état ne s'en sortait pas en se mettant à jour, puisque le schéma
+	// n'avait pas bougé : il faut une montée de schéma pour que SPIP repasse.
+	// Sur une installation saine, repasser ne touche rien — les tables sont
+	// créées « ou mises à niveau », et les réglages existants sont conservés.
+	$maj['1.0.1'] = [
+		['mcp_creer_tables'],
+		['mcp_installer_configuration_defaut'],
+	];
+
 	include_spip('base/upgrade');
 	maj_plugin($nom_meta_base_version, $version_cible, $maj);
 }
@@ -44,15 +55,16 @@ function mcp_upgrade($nom_meta_base_version, $version_cible) {
  * @return void
  */
 function mcp_creer_tables() {
-	// Par le chemin du fichier, et non par `include_spip()` : au moment où
-	// l'installation suit immédiatement l'activation, le registre des chemins
-	// du plugin peut ne pas encore le connaître. `base/mcp.php` est dans ce
-	// paquet, à côté de ce fichier.
-	require_once __DIR__ . '/base/mcp.php';
 	include_spip('base/create');
 	include_spip('base/abstract_sql');
 
-	$tables = mcp_declarer_tables_principales([]);
+	// La description est lue par le chemin du fichier, et non par le pipeline
+	// `declarer_tables_principales` : au moment où l'installation suit
+	// immédiatement l'activation, le cache des pipelines est en retard d'une
+	// requête et la déclaration n'est pas encore visible. Le fichier rend un
+	// tableau et ne déclare rien, de sorte que la version précédente du plugin,
+	// chargée dans la même requête lors d'une mise à jour, ne gêne pas.
+	$tables = (array) (include __DIR__ . '/base/mcp_description.php');
 	foreach ($tables as $table => $description) {
 		creer_ou_upgrader_table(
 			$table,

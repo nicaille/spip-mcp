@@ -1,8 +1,8 @@
 <paquet
 	prefix="mcp"
 	categorie="outil"
-	version="1.0.1"
-	schema="1.0.0"
+	version="1.0.2"
+	schema="1.0.1"
 	etat="dev"
 	compatibilite="[4.4.0;5.*]"
 	logo="images/mcp-64.svg"

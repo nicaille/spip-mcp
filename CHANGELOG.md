@@ -3,6 +3,26 @@
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et les
 versions respectent [SemVer](https://semver.org/lang/fr/).
 
+## 1.0.2 — 2026-11-29
+
+Répare les installations abîmées par la 1.0.0 et corrige la mise à jour.
+Montée de schéma : 1.0.1.
+
+### Corrigé
+
+- **Une installation faite avec la 1.0.0 reste réparable.** La 1.0.0 pouvait
+  enregistrer sa version sans avoir créé une seule table ; la 1.0.1 corrigeait
+  l'installation neuve, mais pas ces sites-là, puisque le schéma n'avait pas
+  bougé et que SPIP ne repassait donc pas. Le schéma monte en 1.0.1 et les
+  tables sont recréées ou mises à niveau. Une installation saine n'est pas
+  touchée : les lignes et les réglages existants sont conservés.
+- **La mise à jour ne provoque plus d'erreur fatale.** La description des
+  tables était lue dans `base/mcp.php` par son chemin de fichier ; lors d'une
+  mise à jour, le même fichier de la version précédente est déjà chargé dans la
+  requête, et déclarer deux fois les mêmes fonctions arrêtait tout net. La
+  description part dans `base/mcp_description.php`, qui rend le tableau sans
+  déclarer quoi que ce soit.
+
 ## 1.0.1 — 2026-11-29
 
 Deux défauts d'installation, trouvés en installant le plugin depuis la source
