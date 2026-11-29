@@ -3,6 +3,37 @@
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et les
 versions respectent [SemVer](https://semver.org/lang/fr/).
 
+## 1.0.1 — 2026-11-29
+
+Deux défauts d'installation, trouvés en installant le plugin depuis la source
+de plugins sur un SPIP neuf.
+
+### Corrigé
+
+- **Les tables pouvaient ne pas être créées, en silence.** La création passait
+  par `maj_tables()`, qui demande la déclaration au pipeline
+  `declarer_tables_principales`. Quand l'installation suit immédiatement
+  l'activation, le cache des pipelines est en retard d'une requête : la
+  déclaration n'est pas visible, aucune table n'est créée, aucune erreur n'est
+  levée — et la version est pourtant enregistrée, si bien que l'installation
+  n'est jamais reprise. Le plugin se retrouvait actif et inutilisable, et il
+  fallait vider la meta à la main. La déclaration est maintenant lue
+  directement dans `base/mcp.php`, par son chemin de fichier.
+- **La tâche périodique de purge pouvait être écartée.** Déclarée par
+  `<genie>` dans le `paquet.xml`, elle était résolue à la compilation du cache
+  des plugins, avant que le registre des chemins du plugin soit en place :
+  « Fonction genie_mcp_purger introuvable » dans le journal, et la tâche
+  absente jusqu'à la reconstruction suivante du cache. Elle passe désormais
+  par le pipeline `taches_generales_cron`, lu à l'exécution.
+- `mcp_purger()` appelait `sql_delete()` sans s'assurer que la couche SQL était
+  chargée.
+
+### Ajouté
+
+- Publication automatisée : monter `version` dans `paquet.xml` et pousser sur
+  `main` suffit à poser l'étiquette, régénérer la source de plugins et créer la
+  release. La syntaxe de tous les fichiers PHP est vérifiée au passage.
+
 ## 1.0.0 — 2026-11-29
 
 Première version publiée.

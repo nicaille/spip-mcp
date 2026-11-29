@@ -18,22 +18,49 @@ if (!defined('_ECRIRE_INC_VERSION')) {
  * @return void
  */
 function mcp_upgrade($nom_meta_base_version, $version_cible) {
-	$tables = [
-		'spip_mcp_cles',
-		'spip_mcp_clients',
-		'spip_mcp_jetons',
-		'spip_mcp_apercus',
-		'spip_mcp_journal',
-	];
-
 	$maj = [];
 	$maj['create'] = [
-		['maj_tables', $tables],
+		['mcp_creer_tables'],
 		['mcp_installer_configuration_defaut'],
 	];
 
 	include_spip('base/upgrade');
 	maj_plugin($nom_meta_base_version, $version_cible, $maj);
+}
+
+/**
+ * Créer ou mettre à niveau les tables du plugin.
+ *
+ * On lit la déclaration directement dans `base/mcp.php` au lieu de passer par
+ * `maj_tables()`, qui la demande au pipeline `declarer_tables_principales`.
+ * Juste après l'activation du plugin, le cache des pipelines peut être en
+ * retard d'une requête : la déclaration n'est alors pas visible, aucune table
+ * n'est créée — sans erreur — et la version est pourtant enregistrée, si bien
+ * que l'installation n'est jamais reprise. Le plugin se retrouve actif et
+ * inutilisable, et il faut vider la meta à la main pour s'en sortir.
+ *
+ * La déclaration du plugin est ici, dans le même paquet : autant la lire.
+ *
+ * @return void
+ */
+function mcp_creer_tables() {
+	// Par le chemin du fichier, et non par `include_spip()` : au moment où
+	// l'installation suit immédiatement l'activation, le registre des chemins
+	// du plugin peut ne pas encore le connaître. `base/mcp.php` est dans ce
+	// paquet, à côté de ce fichier.
+	require_once __DIR__ . '/base/mcp.php';
+	include_spip('base/create');
+	include_spip('base/abstract_sql');
+
+	$tables = mcp_declarer_tables_principales([]);
+	foreach ($tables as $table => $description) {
+		creer_ou_upgrader_table(
+			$table,
+			$description,
+			base_determine_autoinc($table, $description),
+			true
+		);
+	}
 }
 
 /**

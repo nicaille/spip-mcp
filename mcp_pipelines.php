@@ -54,3 +54,22 @@ function mcp_affiche_milieu($flux) {
 
 	return $flux;
 }
+
+/**
+ * Déclarer la tâche périodique de purge.
+ *
+ * Passer par ce pipeline plutôt que par `<genie>` dans le `paquet.xml` : SPIP
+ * résout le `<genie>` au moment où il compile le cache des plugins, c'est-à-dire
+ * à l'activation, alors que le registre des chemins du plugin n'est pas encore
+ * en place. La tâche était alors écartée en silence — « Fonction
+ * genie_mcp_purger introuvable » dans le journal — et ne revenait qu'à la
+ * reconstruction suivante du cache. Le pipeline, lui, est lu à l'exécution.
+ *
+ * @param array $taches Tâches déjà déclarées, nom => période en secondes.
+ * @return array
+ */
+function mcp_taches_generales_cron($taches) {
+	$taches['mcp_purger'] = 3600;
+
+	return $taches;
+}

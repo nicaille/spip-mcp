@@ -1,7 +1,7 @@
 <paquet
 	prefix="mcp"
 	categorie="outil"
-	version="1.0.0"
+	version="1.0.1"
 	schema="1.0.0"
 	etat="dev"
 	compatibilite="[4.4.0;5.*]"
@@ -19,6 +19,7 @@
 	<pipeline nom="declarer_tables_interfaces" inclure="base/mcp.php" />
 	<pipeline nom="autoriser" inclure="mcp_autoriser.php" />
 	<pipeline nom="affiche_milieu" inclure="mcp_pipelines.php" />
+	<pipeline nom="taches_generales_cron" inclure="mcp_pipelines.php" />
 
 	<menu
 		nom="mcp_cles"
@@ -43,7 +44,5 @@
 	/>
 
 	<style source="css/mcp.css" type="prive" />
-
-	<genie nom="purger" periode="3600" />
 
 </paquet>
