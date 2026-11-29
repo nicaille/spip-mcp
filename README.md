@@ -72,6 +72,11 @@ Les autres voies restent ouvertes :
 - **archive** : télécharger le zip d'une version depuis la page des étiquettes
   et le déposer dans `plugins/`.
 
+Pour publier une version : monter `version` dans `paquet.xml`, compléter
+`CHANGELOG.md`, pousser sur `main`. L'étiquette, la source et la release se
+font ensuite toutes seules — voir
+[`doc/INSTALLATION.md`](doc/INSTALLATION.md#publier-une-nouvelle-version).
+
 Détails et cas particuliers : [`doc/INSTALLATION.md`](doc/INSTALLATION.md).
 Derrière Cloudflare : [`doc/CLOUDFLARE.md`](doc/CLOUDFLARE.md).
 

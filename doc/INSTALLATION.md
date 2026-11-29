@@ -215,26 +215,48 @@ restrictif, ce sont les deux à autoriser.
 
 ### Publier une nouvelle version
 
-Côté dépôt, trois gestes :
+Un commit suffit. Monter `version` dans `paquet.xml` — et `schema` si les
+tables changent —, compléter `CHANGELOG.md`, pousser sur `main` :
 
 ```bash
-# 1. Monter la version dans paquet.xml (et le schéma si les tables changent),
-#    puis compléter CHANGELOG.md.
-# 2. Étiqueter.
-git tag -a v1.0.1 -m "Correction de …"
-# 3. Régénérer la source et pousser.
-php tools/generer-depot.php
-git add depot.xml CHANGELOG.md paquet.xml
-git commit -m "Version 1.0.1"
-git push && git push --tags
+# paquet.xml :  version="1.0.1"
+# CHANGELOG.md : ## 1.0.1 — 2026-12-05
+git commit -am "Version 1.0.1" && git push
 ```
+
+Le workflow `.github/workflows/publier.yml` prend la suite : il vérifie la
+syntaxe de tous les fichiers PHP et la lisibilité du manifeste, pose
+l'étiquette `v1.0.1`, régénère `depot.xml` et le remet sur `main`, puis crée
+une release dont les notes sont la section correspondante du journal.
+
+Il ne fait rien si l'étiquette existe déjà, donc on peut le relancer sans
+risque — à la main depuis l'onglet Actions, au besoin. Et comme il pousse avec
+le jeton de l'exécution, sa propre poussée ne le redéclenche pas.
+
+Deux conséquences pratiques :
+
+- **`depot.xml` est un fichier généré.** Ne pas l'éditer, ne pas le régénérer
+  à la main : le workflow le réécrit à chaque publication. Pour le reconstruire
+  localement — vérifier une sortie, rattraper un dépôt sans Actions —
+  `php tools/generer-depot.php` après avoir posé l'étiquette.
+- **La version vit dans `paquet.xml`.** C'est elle qui déclenche la
+  publication ; l'étiquette n'en est que la conséquence.
 
 `tools/generer-depot.php` lit les étiquettes `v*` du dépôt et, pour chacune, le
 `paquet.xml` tel qu'il était à cette étiquette. Chaque version publiée porte
 donc ses propres métadonnées, et une version ancienne reste installable sur un
 site qui ne peut pas prendre la dernière.
 
-Le fichier `depot.xml` est généré : ne pas l'éditer à la main.
+#### Si les Actions sont indisponibles
+
+Les trois gestes que le workflow automatise, à faire soi-même :
+
+```bash
+git tag -a v1.0.1 -m "Version 1.0.1"
+git push origin v1.0.1
+php tools/generer-depot.php
+git commit -am "Régénère la source" && git push
+```
 
 ### Si un site n'a pas accès à GitHub
 
