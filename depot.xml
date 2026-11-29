@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+	Source de plugins pour SVP, générée par tools/generer-depot.php.
+	Ne pas modifier à la main : relancer le script après chaque étiquette.
+-->
+<depots>
+	<depot>
+		<titre>Serveur MCP pour SPIP</titre>
+		<descriptif>Source de mise à jour du plugin Serveur MCP, qui expose un site SPIP comme serveur Model Context Protocol.</descriptif>
+		<type>manuel</type>
+		<url_serveur>https://github.com/nicaille/spip-mcp</url_serveur>
+		<url_brouteur>https://github.com/nicaille/spip-mcp</url_brouteur>
+		<url_archives>https://github.com/nicaille/spip-mcp/archive/refs/tags</url_archives>
+		<url_commits>https://github.com/nicaille/spip-mcp/commits/main</url_commits>
+	</depot>
+	<archives>
+		<archive>
+			<zip>
+				<file>v1.0.0.zip</file>
+				<date>2026-11-29 01:09:44</date>
+				<source>https://github.com/nicaille/spip-mcp/tree/v1.0.0</source>
+			</zip>
+			<multis>
+				<nom>Serveur MCP</nom>
+				<slogan>Pilotez votre site SPIP depuis un assistant IA, avec aperçu obligatoire avant chaque écriture</slogan>
+				<description>Expose ce site SPIP comme serveur MCP (Model Context Protocol), afin qu’un assistant conversationnel puisse y lire et y écrire avec les droits SPIP de chaque personne.
+
+Trois partis pris :
+
+- **Aucune écriture en un seul appel.** Tout outil qui modifie le site renvoie d’abord un aperçu lisible de ce qui changerait, et un jeton à usage unique. Rien n’est écrit avant un second appel portant ce jeton, et les actions irréversibles exigent en plus un clic humain dans l’espace privé.
+- **Les contenus de ce site-là.** Les types d’objets éditoriaux sont découverts à l’exécution à partir des déclarations du cœur et des plugins installés : un site qui gère des événements, des produits ou des fiches de patrimoine les voit apparaître sans qu’une ligne de code change.
+- **Les droits de SPIP, pas les siens.** Chaque opération passe par `autoriser()` au nom de l’auteur porteur de la clé, et par les API d’édition du cœur, de sorte que pipelines, versionnage et notifications se déclenchent comme lors d’une saisie manuelle.
+
+Fonctionne derrière un proxy inverse ou Cloudflare : réponses JSON directes sans flux maintenu ouvert, et page de diagnostic qui dit quelle règle poser.</description>
+			</multis>
+			<paquet
+				prefix="mcp"
+				categorie="outil"
+				version="1.0.0"
+				schema="1.0.0"
+				etat="dev"
+				compatibilite="[4.4.0;5.*]"
+				logo="images/mcp-64.svg"
+			>
+			
+				<nom>Serveur MCP</nom>
+			
+				<auteur>Nicolas Villeroy</auteur>
+				<licence lien="https://spdx.org/licenses/GPL-3.0-or-later.html">GPL-3.0-or-later</licence>
+			
+				<traduire module="mcp" reference="fr" />
+			
+				<pipeline nom="declarer_tables_principales" inclure="base/mcp.php" />
+				<pipeline nom="declarer_tables_interfaces" inclure="base/mcp.php" />
+				<pipeline nom="autoriser" inclure="mcp_autoriser.php" />
+				<pipeline nom="affiche_milieu" inclure="mcp_pipelines.php" />
+			
+				<menu
+					nom="mcp_cles"
+					titre="mcp:titre_page_cles"
+					parent="menu_publication"
+					icone="images/mcp-16.svg"
+					action="mcp_cles"
+				/>
+				<menu
+					nom="mcp_journal"
+					titre="mcp:titre_page_journal"
+					parent="menu_activite"
+					icone="images/mcp-16.svg"
+					action="mcp_journal"
+				/>
+				<menu
+					nom="configurer_mcp"
+					titre="mcp:titre_configuration"
+					parent="menu_configuration"
+					icone="images/mcp-16.svg"
+					action="configurer_mcp"
+				/>
+			
+				<style source="css/mcp.css" type="prive" />
+			
+				<genie nom="purger" periode="3600" />
+			
+			</paquet>
+		</archive>
+	</archives>
+</depots>
