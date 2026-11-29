@@ -1,0 +1,138 @@
+<div class="formulaire_spip formulaire_configurer formulaire_configurer_mcp">
+[<div class="reponse_formulaire reponse_formulaire_ok">(#ENV*{message_ok})</div>]
+[<div class="reponse_formulaire reponse_formulaire_erreur">(#ENV*{message_erreur})</div>]
+
+<form method="post" action="#ENV{action}"><div>
+	#ACTION_FORMULAIRE{#ENV{action}}
+
+	<fieldset>
+		<legend><:mcp:config_legende_validation:></legend>
+		<ul>
+			<li class="editer editer_validation[ (#ENV**{erreurs}|table_valeur{validation}|oui)erreur]">
+				<label><:mcp:config_validation:></label>
+				[<span class="erreur_message">(#ENV**{erreurs}|table_valeur{validation})</span>]
+				<div class="choix">
+					<input type="radio" name="validation" value="irreversible" id="validation_irreversible"
+						[(#ENV{validation}|=={irreversible}|oui)checked="checked"] />
+					<label for="validation_irreversible"><:mcp:config_validation_irreversible:></label>
+				</div>
+				<div class="choix">
+					<input type="radio" name="validation" value="toujours" id="validation_toujours"
+						[(#ENV{validation}|=={toujours}|oui)checked="checked"] />
+					<label for="validation_toujours"><:mcp:config_validation_toujours:></label>
+				</div>
+				<div class="choix">
+					<input type="radio" name="validation" value="jamais" id="validation_jamais"
+						[(#ENV{validation}|=={jamais}|oui)checked="checked"] />
+					<label for="validation_jamais"><:mcp:config_validation_jamais:></label>
+				</div>
+				<p class="explication"><:mcp:config_validation_explication:></p>
+			</li>
+
+			<li class="editer editer_apercu_lectures_sensibles">
+				<div class="choix">
+					<input type="checkbox" name="apercu_lectures_sensibles" value="oui" id="apercu_lectures_sensibles"
+						[(#ENV{apercu_lectures_sensibles}|=={oui}|oui)checked="checked"] />
+					<label for="apercu_lectures_sensibles"><:mcp:config_apercu_lectures:></label>
+				</div>
+				<p class="explication"><:mcp:config_apercu_lectures_explication:></p>
+			</li>
+
+			<li class="editer editer_apercu_lien_html">
+				<div class="choix">
+					<input type="checkbox" name="apercu_lien_html" value="oui" id="apercu_lien_html"
+						[(#ENV{apercu_lien_html}|=={oui}|oui)checked="checked"] />
+					<label for="apercu_lien_html"><:mcp:config_apercu_lien:></label>
+				</div>
+				<p class="explication"><:mcp:config_apercu_lien_explication:></p>
+			</li>
+		</ul>
+	</fieldset>
+
+	<fieldset>
+		<legend><:mcp:config_legende_perimetre:></legend>
+		<ul>
+			<li class="editer editer_statuts_autorises obligatoire[ (#ENV**{erreurs}|table_valeur{statuts_autorises}|oui)erreur]">
+				<label><:mcp:config_statuts:></label>
+				[<span class="erreur_message">(#ENV**{erreurs}|table_valeur{statuts_autorises})</span>]
+				<div class="choix">
+					<input type="checkbox" name="statuts_autorises[]" value="0minirezo" id="statut_admin"
+						[(#VAL{0minirezo}|in_array{#ENV{statuts_autorises}}|oui)checked="checked"] />
+					<label for="statut_admin"><:mcp:statut_administrateur:></label>
+				</div>
+				<div class="choix">
+					<input type="checkbox" name="statuts_autorises[]" value="1comite" id="statut_redac"
+						[(#VAL{1comite}|in_array{#ENV{statuts_autorises}}|oui)checked="checked"] />
+					<label for="statut_redac"><:mcp:statut_redacteur:></label>
+				</div>
+				<div class="choix">
+					<input type="checkbox" name="statuts_autorises[]" value="6forum" id="statut_visiteur"
+						[(#VAL{6forum}|in_array{#ENV{statuts_autorises}}|oui)checked="checked"] />
+					<label for="statut_visiteur"><:mcp:statut_visiteur:></label>
+				</div>
+				<p class="explication"><:mcp:config_statuts_explication:></p>
+			</li>
+
+			<li class="editer editer_objets_dynamiques">
+				<div class="choix">
+					<input type="checkbox" name="objets_dynamiques" value="oui" id="objets_dynamiques"
+						[(#ENV{objets_dynamiques}|=={oui}|oui)checked="checked"] />
+					<label for="objets_dynamiques"><:mcp:config_objets_dynamiques:></label>
+				</div>
+				<p class="explication"><:mcp:config_objets_dynamiques_explication:></p>
+			</li>
+
+			<li class="editer editer_objets_refuses">
+				<label><:mcp:config_objets_refuses:></label>
+				<div class="choix_objets">
+				<BOUCLE_types(DATA){source tableau, #ENV{_types}}>
+					<div class="choix">
+						<input type="checkbox" name="objets_refuses[]" value="#CLE" id="refus_#CLE"
+							[(#CLE|in_array{#ENV{objets_refuses}}|oui)checked="checked"] />
+						<label for="refus_#CLE">#VALEUR</label>
+					</div>
+				</BOUCLE_types>
+				</div>
+				<p class="explication"><:mcp:config_objets_refuses_explication:></p>
+			</li>
+
+			<li class="editer editer_suppression_definitive">
+				<div class="choix">
+					<input type="checkbox" name="suppression_definitive" value="oui" id="suppression_definitive"
+						[(#ENV{suppression_definitive}|=={oui}|oui)checked="checked"] />
+					<label for="suppression_definitive"><:mcp:config_suppression_definitive:></label>
+				</div>
+				<p class="explication"><:mcp:config_suppression_definitive_explication:></p>
+			</li>
+		</ul>
+	</fieldset>
+
+	<fieldset>
+		<legend><:mcp:config_legende_technique:></legend>
+		<ul>
+			<li class="editer editer_reecriture_api">
+				<div class="choix">
+					<input type="checkbox" name="reecriture_api" value="oui" id="reecriture_api"
+						[(#ENV{reecriture_api}|=={oui}|oui)checked="checked"] />
+					<label for="reecriture_api"><:mcp:config_reecriture:></label>
+				</div>
+				<p class="explication"><:mcp:config_reecriture_explication:>
+					<br /><code>#ENV{_adresse}</code></p>
+			</li>
+
+			<li class="editer editer_journal_lectures">
+				<div class="choix">
+					<input type="checkbox" name="journal_lectures" value="oui" id="journal_lectures"
+						[(#ENV{journal_lectures}|=={oui}|oui)checked="checked"] />
+					<label for="journal_lectures"><:mcp:config_journal_lectures:></label>
+				</div>
+				<p class="explication"><:mcp:config_journal_lectures_explication:></p>
+			</li>
+		</ul>
+	</fieldset>
+
+	<p class="boutons"><span class="image_loading">&nbsp;</span>
+		<input type="submit" class="submit" value="<:bouton_enregistrer:>" />
+	</p>
+</div></form>
+</div>

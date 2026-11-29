@@ -1,0 +1,8 @@
+# Artefacts locaux
+*.log
+.DS_Store
+Thumbs.db
+
+# Dépendances et caches éventuels
+/vendor/
+/node_modules/

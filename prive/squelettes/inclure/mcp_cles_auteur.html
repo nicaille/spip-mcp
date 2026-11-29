@@ -1,0 +1,7 @@
+<div class="ajax encadrer mcp-encart-auteur">
+	<h2><:mcp:titre_page_cles:></h2>
+	<p><:mcp:encart_auteur_cles{nb=#ENV{cles}}:></p>
+	[(#ENV{id_auteur}|=={#SESSION{id_auteur}}|oui)
+	<p><a href="[(#URL_ECRIRE{mcp_cles})]" class="lien_voir"><:mcp:encart_auteur_gerer:></a></p>
+	]
+</div>

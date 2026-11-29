@@ -1,0 +1,15 @@
+<paquet
+	prefix="faqtest"
+	categorie="divers"
+	version="1.0.0"
+	schema="1.0.0"
+	etat="dev"
+	compatibilite="[4.4.0;5.*]"
+>
+	<nom>FAQ de test</nom>
+	<auteur>Test</auteur>
+	<licence>GPL-3.0-or-later</licence>
+
+	<pipeline nom="declarer_tables_principales" inclure="base/faqtest.php" />
+	<pipeline nom="mcp_declarer_faq" inclure="faqtest_pipelines.php" />
+</paquet>

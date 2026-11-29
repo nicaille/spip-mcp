@@ -1,0 +1,38 @@
+<div class="formulaire_spip formulaire_mcp_creer_cle">
+[<div class="reponse_formulaire reponse_formulaire_ok">(#ENV*{message_ok})</div>]
+[<div class="reponse_formulaire reponse_formulaire_erreur">(#ENV*{message_erreur})</div>]
+
+<form method="post" action="#ENV{action}"><div>
+	#ACTION_FORMULAIRE{#ENV{action}}
+
+	<ul>
+		<li class="editer editer_libelle obligatoire[ (#ENV**{erreurs}|table_valeur{libelle}|oui)erreur]">
+			<label for="libelle"><:mcp:champ_libelle_cle:></label>
+			[<span class="erreur_message">(#ENV**{erreurs}|table_valeur{libelle})</span>]
+			<input type="text" class="text" name="libelle" id="libelle"
+				value="#ENV{libelle}" maxlength="180"
+				placeholder="<:mcp:champ_libelle_cle_exemple:>" required="required" />
+			<p class="explication"><:mcp:champ_libelle_cle_explication:></p>
+		</li>
+
+		<li class="editer editer_portee obligatoire[ (#ENV**{erreurs}|table_valeur{portee}|oui)erreur]">
+			<label><:mcp:champ_portee:></label>
+			[<span class="erreur_message">(#ENV**{erreurs}|table_valeur{portee})</span>]
+			<div class="choix_portees">
+			<BOUCLE_portees(DATA){source tableau, #ENV{_portees}}>
+				<div class="choix">
+					<input type="checkbox" name="portee[]" value="#CLE" id="portee_#CLE"
+						[(#CLE|in_array{#ENV{portee}}|oui)checked="checked"] />
+					<label for="portee_#CLE">#VALEUR <code>#CLE</code></label>
+				</div>
+			</BOUCLE_portees>
+			</div>
+			<p class="explication"><:mcp:champ_portee_explication:></p>
+		</li>
+	</ul>
+
+	<p class="boutons"><span class="image_loading">&nbsp;</span>
+		<input type="submit" class="submit" value="<:mcp:bouton_creer_cle:>" />
+	</p>
+</div></form>
+</div>

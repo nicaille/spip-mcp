@@ -1,0 +1,52 @@
+# Règles de réécriture pour le serveur MCP de SPIP.
+#
+# Aucune n'est indispensable : l'adresse longue
+# https://exemple.org/spip.php?action=api_mcp
+# fonctionne sans aucune configuration serveur.
+#
+# Elles apportent trois choses : l'adresse courte /mcp.api/, la découverte
+# OAuth aux emplacements normalisés, et la transmission de l'en-tête
+# Authorization sur les hébergements où PHP ne le voit pas.
+#
+# La règle *.api, qui donne /mcp.api/, est déjà dans le htaccess.txt livré
+# avec SPIP : si votre .htaccess en vient, il n'y a rien à ajouter pour elle.
+
+# ----------------------------------------------------------------- Apache
+# À placer dans le .htaccess à la racine du site, AVANT les règles de SPIP.
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# Découverte OAuth, aux emplacements normalisés (RFC 8414 et RFC 9728).
+RewriteRule ^\.well-known/oauth-authorization-server/?$ spip.php?action=api_mcp&arg=metadonnees/serveur [QSA,L]
+RewriteRule ^\.well-known/oauth-protected-resource(/.*)?$ spip.php?action=api_mcp&arg=metadonnees/ressource [QSA,L]
+
+# Adresse courte, si la règle *.api de SPIP n'est pas active.
+RewriteRule ^mcp/?$ spip.php?action=api_mcp [QSA,L]
+RewriteRule ^mcp/(.*)$ spip.php?action=api_mcp&arg=$1 [QSA,L]
+
+# Sur Apache en CGI ou FastCGI, PHP ne voit pas l'en-tête Authorization :
+# on le recopie dans une variable d'environnement que le plugin sait lire.
+RewriteCond %{HTTP:Authorization} ^(.+)$
+RewriteRule ^ - [E=HTTP_AUTHORIZATION:%1]
+</IfModule>
+
+# Équivalent pour Apache en CGI, si votre hébergeur l'autorise :
+# CGIPassAuth On
+
+
+# ------------------------------------------------------------------ Nginx
+# À placer dans le bloc server, AVANT la directive location / de SPIP.
+#
+# location = /.well-known/oauth-authorization-server {
+#     rewrite ^ /spip.php?action=api_mcp&arg=metadonnees/serveur last;
+# }
+# location ^~ /.well-known/oauth-protected-resource {
+#     rewrite ^ /spip.php?action=api_mcp&arg=metadonnees/ressource last;
+# }
+# location ^~ /mcp.api/ {
+#     rewrite ^/mcp\.api/(.*)$ /spip.php?action=api_mcp&arg=$1 last;
+# }
+# location = /mcp {
+#     rewrite ^ /spip.php?action=api_mcp last;
+# }

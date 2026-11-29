@@ -1,0 +1,15 @@
+# Ce dépôt est à la fois le plugin et sa source SVP. Les fichiers qui ne
+# servent qu'au dépôt sont exclus des archives de tag, pour que le plugin
+# installé ne les embarque pas.
+/depot.xml      export-ignore
+/tools/         export-ignore
+/.gitattributes export-ignore
+/.gitignore     export-ignore
+
+# Fins de ligne normalisées
+*.php   text eol=lf
+*.html  text eol=lf
+*.xml   text eol=lf
+*.md    text eol=lf
+*.css   text eol=lf
+*.svg   text eol=lf

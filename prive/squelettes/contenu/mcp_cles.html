@@ -1,0 +1,89 @@
+[(#AUTORISER{mcp_cles}|sinon_interdire_acces)]
+<div class="nettoyeur"></div>
+
+<h1 class="grostitre"><:mcp:titre_page_cles:></h1>
+
+<div class="ajax encadrer">
+	<p><:mcp:cles_introduction:></p>
+
+	<h2><:mcp:titre_adresse_serveur:></h2>
+	<p><:mcp:adresse_serveur_explication:></p>
+	<p><code>[(#VAL|mcp_adresse_serveur)]</code></p>
+	[(#AUTORISER{webmestre}|oui)
+	<p><a class="lien_voir" href="[(#VAL{diagnostic}|mcp_adresse_serveur)]"><:mcp:lien_diagnostic:></a></p>
+	]
+</div>
+
+<div class="ajax">
+	<h2><:mcp:titre_mes_cles:></h2>
+
+	<B_cles>
+	<table class="spip liste">
+		<thead>
+			<tr>
+				<th scope="col"><:mcp:colonne_libelle:></th>
+				<th scope="col"><:mcp:colonne_portee:></th>
+				<th scope="col"><:mcp:colonne_creation:></th>
+				<th scope="col"><:mcp:colonne_derniere_utilisation:></th>
+				<th scope="col"><:mcp:colonne_appels:></th>
+				<th scope="col"><:mcp:colonne_action:></th>
+			</tr>
+		</thead>
+		<tbody>
+	<BOUCLE_cles(MCP_CLES){id_auteur=#SESSION{id_auteur}}{statut=actif}{par date}{inverse}>
+			<tr class="[(#COMPTEUR_BOUCLE|alterner{row_odd,row_even})]">
+				<td>
+					<strong>#LIBELLE</strong>
+					<br /><code class="mcp-prefixe">spipmcp_[(#PREFIXE)]_&#8230;</code>
+				</td>
+				<td>[(#PORTEE|mcp_portee_lisible)]</td>
+				<td>[(#DATE|affdate_jourcourt)]</td>
+				<td>
+					[(#DATE_DERNIERE|annee|>{1970}|oui)
+						[(#DATE_DERNIERE|affdate_heure)]
+						[<br /><span class="mcp-client">(#CLIENT_DERNIERE|couper{40})</span>]
+					]
+					[(#DATE_DERNIERE|annee|>{1970}|non)<em><:mcp:jamais_utilisee:></em>]
+				</td>
+				<td>#APPELS</td>
+				<td>
+					[(#AUTORISER{supprimer,mcpcle,#ID_CLE}|oui)
+					<a class="btn danger" href="[(#URL_ACTION_AUTEUR{mcp_revoquer_cle,#ID_CLE,#SELF})]"
+						onclick="return confirm('[(#VAL{mcp:confirmer_revocation}|_T|texte_backend)]');"><:mcp:bouton_revoquer:></a>
+					]
+				</td>
+			</tr>
+	</BOUCLE_cles>
+		</tbody>
+	</table>
+	</B_cles>
+	<p class="noresultats"><:mcp:aucune_cle:></p>
+	<//B_cles>
+</div>
+
+<div class="ajax encadrer">
+	<h2><:mcp:titre_creer_cle:></h2>
+	#FORMULAIRE_MCP_CREER_CLE
+</div>
+
+<B_revoquees>
+<div class="ajax">
+	<h2><:mcp:titre_cles_revoquees:></h2>
+	<ul class="liste-items">
+<BOUCLE_revoquees(MCP_CLES){id_auteur=#SESSION{id_auteur}}{statut=revoque}{par maj}{inverse}{0,10}>
+		<li>#LIBELLE &#8212; <:mcp:revoquee_le:> [(#MAJ|affdate_jourcourt)]</li>
+</BOUCLE_revoquees>
+	</ul>
+</div>
+</B_revoquees>
+
+<div class="ajax encadrer">
+	<h2><:mcp:titre_comment_connecter:></h2>
+	<ol>
+		<li><:mcp:etape_creer_cle:></li>
+		<li><:mcp:etape_copier_adresse:> <code>[(#VAL|mcp_adresse_serveur)]</code></li>
+		<li><:mcp:etape_ajouter_connecteur:></li>
+		<li><:mcp:etape_coller_cle:></li>
+	</ol>
+	<p class="explication"><:mcp:rappel_apercu:></p>
+</div>

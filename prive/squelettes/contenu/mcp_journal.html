@@ -1,0 +1,69 @@
+[(#AUTORISER{mcp_journal}|sinon_interdire_acces)]
+<div class="nettoyeur"></div>
+
+<h1 class="grostitre"><:mcp:titre_page_journal:></h1>
+
+#SET{tout,#AUTORISER{configurer}|ou{#AUTORISER{webmestre}}}
+#SET{moi,#VAL{id_auteur=}|concat{#SESSION{id_auteur}}}
+#SET{filtre,#GET{tout}|?{'1=1',#GET{moi}}}
+
+<div class="ajax encadrer">
+	<p>[(#GET{tout}|oui)<:mcp:journal_introduction_admin:>][(#GET{tout}|non)<:mcp:journal_introduction:>]</p>
+</div>
+
+<B_attente>
+<div class="ajax">
+	<h2><:mcp:titre_apercus_attente:></h2>
+	<table class="spip liste">
+		<thead><tr>
+			<th scope="col"><:mcp:colonne_demande:></th>
+			<th scope="col"><:mcp:colonne_outil:></th>
+			<th scope="col"><:mcp:colonne_date:></th>
+			<th scope="col"><:mcp:colonne_expiration:></th>
+		</tr></thead>
+		<tbody>
+<BOUCLE_attente(MCP_APERCUS){statut=attente}{where #GET{filtre}}{par date}{inverse}{0,20}>
+			<tr class="[(#COMPTEUR_BOUCLE|alterner{row_odd,row_even})]">
+				<td>#RESUME</td>
+				<td><code>#OUTIL</code>[<br /><small>(#OBJET) #ID_OBJET</small>]</td>
+				<td>[(#DATE|affdate_heure)]</td>
+				<td>[(#DATE_EXPIRATION|affdate_heure)]</td>
+			</tr>
+</BOUCLE_attente>
+		</tbody>
+	</table>
+	<p class="explication"><:mcp:apercus_attente_explication:></p>
+</div>
+</B_attente>
+
+<div class="ajax">
+	<h2><:mcp:titre_operations:></h2>
+
+	<B_journal>
+	<table class="spip liste">
+		<thead><tr>
+			<th scope="col"><:mcp:colonne_date:></th>
+			<th scope="col"><:mcp:colonne_phase:></th>
+			<th scope="col"><:mcp:colonne_outil:></th>
+			<th scope="col"><:mcp:colonne_cible:></th>
+			<th scope="col"><:mcp:colonne_resultat:></th>
+			[(#GET{tout}|oui)<th scope="col"><:mcp:colonne_auteur:></th>]
+		</tr></thead>
+		<tbody>
+	<BOUCLE_journal(MCP_JOURNAL){where #GET{filtre}}{par date}{inverse}{pagination 40}>
+			<tr class="[(#COMPTEUR_BOUCLE|alterner{row_odd,row_even})][(#SUCCES|=={non}|?{' mcp-echec',''})]">
+				<td>[(#DATE|affdate_heure)]</td>
+				<td>[(#PHASE|mcp_phase_lisible)]</td>
+				<td><code>#OUTIL</code></td>
+				<td>[(#OBJET) ][(#ID_OBJET|?{#ID_OBJET,''})]</td>
+				<td>[(#RESULTAT|couper{160})][<br /><small>(#DUREE) ms</small>]</td>
+				[(#GET{tout}|oui)<td><BOUCLE_auteur(AUTEURS){id_auteur}>#NOM</BOUCLE_auteur></td>]
+			</tr>
+	</BOUCLE_journal>
+		</tbody>
+	</table>
+	[<p class="pagination">(#PAGINATION)</p>]
+	</B_journal>
+	<p class="noresultats"><:mcp:aucune_operation:></p>
+	<//B_journal>
+</div>
