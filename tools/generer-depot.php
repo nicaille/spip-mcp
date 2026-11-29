@@ -51,9 +51,39 @@ function paquet_a_etiquette(string $etiquette): string {
 	return commande(['git', 'show', $etiquette . ':paquet.xml']);
 }
 
-/** Date du commit étiqueté, au format que SVP attend. */
+/**
+ * Date du commit étiqueté, en secondes depuis 1970.
+ *
+ * SVP attend un horodatage dans `<date>` : il le passe tel quel à `date()`
+ * pour remplir `maj_archive`. Une date déjà formatée y provoque une erreur.
+ */
+function horodatage_etiquette(string $etiquette): string {
+	return commande(['git', 'log', '-1', '--format=%ct', $etiquette]);
+}
+
+/** Date du commit étiqueté, au format que SVP range dans `date_modif`. */
 function date_etiquette(string $etiquette): string {
 	return commande(['git', 'log', '-1', '--format=%cd', '--date=format:%Y-%m-%d %H:%M:%S', $etiquette]);
+}
+
+/**
+ * Poids de l'archive de l'étiquette, en octets.
+ *
+ * GitHub produit ses archives avec `git archive` ; on la fabrique donc ici de
+ * la même façon, avec le même dossier racine, pour annoncer un poids juste
+ * sans télécharger quoi que ce soit. Au pire le chiffre affiché par SPIP est
+ * un peu à côté : il ne sert qu'à informer.
+ */
+function poids_archive(string $etiquette): string {
+	$prefixe = basename(depot_github()) . '-' . ltrim($etiquette, 'v') . '/';
+	$commande = 'git archive --format=zip --prefix=' . escapeshellarg($prefixe)
+		. ' ' . escapeshellarg($etiquette) . ' | wc -c';
+	exec($commande, $sortie, $code);
+	if ($code !== 0 || !isset($sortie[0])) {
+		return '0';
+	}
+
+	return trim($sortie[0]);
 }
 
 /** Nom du dépôt GitHub, pour composer l'adresse des archives. */
@@ -69,6 +99,67 @@ function depot_github(): string {
 /** Échapper du texte pour un contenu XML. */
 function xml(string $texte): string {
 	return htmlspecialchars($texte, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+}
+
+/**
+ * Langues pour lesquelles l'étiquette fournit un fichier de langue du paquet.
+ *
+ * Le français d'abord : c'est la langue de référence du plugin, celle que SPIP
+ * retient quand la langue de la personne n'est pas traduite.
+ */
+function langues_a_etiquette(string $etiquette): array {
+	exec('git ls-tree --name-only ' . escapeshellarg($etiquette . ':lang') . ' 2>/dev/null', $sortie, $code);
+	if ($code !== 0) {
+		return [];
+	}
+	$langues = [];
+	foreach ($sortie as $fichier) {
+		if (preg_match('#^paquet-mcp_([a-z_]+)\.php$#', trim($fichier), $trouve)) {
+			$langues[] = $trouve[1];
+		}
+	}
+	usort($langues, fn($a, $b) => $a === 'fr' ? -1 : ($b === 'fr' ? 1 : strcmp($a, $b)));
+
+	return $langues;
+}
+
+/** Le nom, le slogan et la description, lus dans un fichier de langue du paquet. */
+function chaines_paquet(string $etiquette, string $langue): array {
+	exec('git show ' . escapeshellarg($etiquette . ':lang/paquet-mcp_' . $langue . '.php') . ' 2>/dev/null', $sortie, $code);
+	if ($code !== 0) {
+		return [];
+	}
+	$source = implode("\n", $sortie);
+	$chaines = [];
+	foreach (['nom', 'slogan', 'description'] as $champ) {
+		if (preg_match("/'mcp_" . $champ . "'\s*=>\s*'((?:[^'\\\\]|\\\\.)*)'/s", $source, $trouve)) {
+			$chaines[$champ] = str_replace(["\\'", '\\\\'], ["'", '\\'], $trouve[1]);
+		}
+	}
+
+	return $chaines;
+}
+
+/**
+ * Rendre une valeur traduite pour `<multis>`.
+ *
+ * Du texte simple quand le plugin n'a qu'une langue ; un `<multi>`, que SPIP
+ * sait rendre dans la langue de la personne, quand il en a plusieurs.
+ */
+function multi(array $par_langue): string {
+	$par_langue = array_filter($par_langue, fn($valeur) => trim($valeur) !== '');
+	if (!$par_langue) {
+		return '';
+	}
+	if (count($par_langue) === 1) {
+		return xml(reset($par_langue));
+	}
+	$rendu = '';
+	foreach ($par_langue as $langue => $valeur) {
+		$rendu .= '[' . $langue . ']' . xml($valeur);
+	}
+
+	return '<multi>' . $rendu . '</multi>';
 }
 
 // ---------------------------------------------------------------------------
@@ -94,56 +185,58 @@ foreach ($etiquettes as $etiquette) {
 	}
 	$element = $trouve[0];
 
-	// Le nom et le slogan traduits, pour que la source soit lisible avant
-	// même l'installation : SVP ne peut pas lire le fichier de langue du
-	// plugin tant que celui-ci n'est pas sur le site.
-	$nom = DEPOT_TITRE;
-	$slogan = '';
-	$description = '';
-	$lang = @shell_exec('git show ' . escapeshellarg($etiquette . ':lang/paquet-mcp_fr.php') . ' 2>/dev/null');
-	if (is_string($lang) && $lang !== '') {
-		foreach ([['mcp_nom', 'nom'], ['mcp_slogan', 'slogan'], ['mcp_description', 'description']] as [$cle, $var]) {
-			if (preg_match("/'" . $cle . "'\s*=>\s*'((?:[^'\\\\]|\\\\.)*)'/s", $lang, $m)) {
-				$valeur = str_replace(["\\'", '\\\\'], ["'", '\\'], $m[1]);
-				$$var = $valeur;
-			}
+	// Le nom, le slogan et la description traduits, pour que la source soit
+	// lisible avant même l'installation : SVP ne peut pas lire les fichiers de
+	// langue du plugin tant que celui-ci n'est pas sur le site.
+	$traduit = ['nom' => [], 'slogan' => [], 'description' => []];
+	foreach (langues_a_etiquette($etiquette) as $langue) {
+		foreach (chaines_paquet($etiquette, $langue) as $champ => $valeur) {
+			$traduit[$champ][$langue] = $valeur;
 		}
 	}
+	if (!$traduit['nom']) {
+		$traduit['nom'] = ['fr' => DEPOT_TITRE];
+	}
 
-	$archives .= "\t\t<archive>\n"
-		. "\t\t\t<zip>\n"
-		. "\t\t\t\t<file>" . xml($etiquette) . ".zip</file>\n"
-		. "\t\t\t\t<date>" . xml(date_etiquette($etiquette)) . "</date>\n"
-		. "\t\t\t\t<source>" . xml(DEPOT_URL . '/tree/' . $etiquette) . "</source>\n"
-		. "\t\t\t</zip>\n"
-		. "\t\t\t<multis>\n"
-		. "\t\t\t\t<nom>" . xml($nom) . "</nom>\n"
-		. "\t\t\t\t<slogan>" . xml($slogan) . "</slogan>\n"
-		. "\t\t\t\t<description>" . xml($description) . "</description>\n"
-		. "\t\t\t</multis>\n"
-		. "\t\t\t" . str_replace("\n", "\n\t\t\t", $element) . "\n"
-		. "\t\t</archive>\n";
+	// L'attribut `dtd` est indispensable : sans lui SVP relit l'archive avec le
+	// lecteur de `plugin.xml`, ne trouve rien, et écarte la version faute de
+	// compatibilité déclarée.
+	$archives .= '<archive id="' . xml($etiquette) . '" dtd="paquet">' . "\n"
+		. "<zip>\n"
+		. "\t<file>" . xml($etiquette) . ".zip</file>\n"
+		. "\t<size>" . xml(poids_archive($etiquette)) . "</size>\n"
+		. "\t<date>" . xml(horodatage_etiquette($etiquette)) . "</date>\n"
+		. "\t<last_commit>" . xml(date_etiquette($etiquette)) . "</last_commit>\n"
+		. "\t<source>" . xml(DEPOT_URL . '/tree/' . $etiquette) . "</source>\n"
+		. "</zip>\n"
+		. "<multis>\n"
+		. "\t<nom>" . multi($traduit['nom']) . "</nom>\n"
+		. "\t<slogan>" . multi($traduit['slogan']) . "</slogan>\n"
+		. "\t<description>" . multi($traduit['description']) . "</description>\n"
+		. "</multis>\n"
+		. $element . "\n"
+		. "</archive>\n\n";
 }
 
-$xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-	. "<!--\n"
+// Le fichier n'a pas de racine unique : SVP le lit à coups d'expressions
+// régulières, et cherche `<depot>` par `<depot[^>]*>`, qui attraperait un
+// `<depots>` englobant. C'est le format du dépôt officiel de la zone SPIP.
+$xml = "<!--\n"
 	. "\tSource de plugins pour SVP, générée par tools/generer-depot.php.\n"
 	. "\tNe pas modifier à la main : relancer le script après chaque étiquette.\n"
 	. "-->\n"
-	. "<depots>\n"
-	. "\t<depot>\n"
-	. "\t\t<titre>" . xml(DEPOT_TITRE) . "</titre>\n"
-	. "\t\t<descriptif>" . xml(DEPOT_DESCRIPTIF) . "</descriptif>\n"
-	. "\t\t<type>manuel</type>\n"
-	. "\t\t<url_serveur>" . xml(DEPOT_URL) . "</url_serveur>\n"
-	. "\t\t<url_brouteur>" . xml(DEPOT_URL) . "</url_brouteur>\n"
-	. "\t\t<url_archives>" . xml($url_archives) . "</url_archives>\n"
-	. "\t\t<url_commits>" . xml(DEPOT_URL . '/commits/main') . "</url_commits>\n"
-	. "\t</depot>\n"
-	. "\t<archives>\n"
+	. "<depot>\n"
+	. "\t<titre>" . xml(DEPOT_TITRE) . "</titre>\n"
+	. "\t<descriptif>" . xml(DEPOT_DESCRIPTIF) . "</descriptif>\n"
+	. "\t<type>manuel</type>\n"
+	. "\t<url_serveur>" . xml(DEPOT_URL) . "</url_serveur>\n"
+	. "\t<url_brouteur>" . xml(DEPOT_URL) . "</url_brouteur>\n"
+	. "\t<url_archives>" . xml($url_archives) . "</url_archives>\n"
+	. "\t<url_commits>" . xml(DEPOT_URL . '/commits/main') . "</url_commits>\n"
+	. "</depot>\n"
+	. "<archives>\n"
 	. $archives
-	. "\t</archives>\n"
-	. "</depots>\n";
+	. "</archives>\n";
 
 file_put_contents('depot.xml', $xml);
 printf(
