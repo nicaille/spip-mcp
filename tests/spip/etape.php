@@ -15,59 +15,17 @@
  * cron, purger.
  */
 
-$site = $argv[1] ?? '';
-$etape = $argv[2] ?? '';
-$argument = $argv[3] ?? '';
-$port = getenv('PORT_SITE') ?: '8088';
-$port_source = getenv('PORT_SOURCE') ?: '8080';
-
-if (!$site || !is_dir($site) || !$etape) {
+$etape = $GLOBALS['argv'][2] ?? '';
+$argument = $GLOBALS['argv'][3] ?? '';
+if (!$etape) {
 	fwrite(STDERR, "usage : php tests/spip/etape.php <site> <etape> [argument]\n");
 	exit(2);
 }
 
-// Amorcer SPIP comme une requête du site lui-même : l'hôte doit correspondre,
-// sinon la protection contre les requêtes vers le réseau local refuse la
-// source servie en local.
-chdir($site);
-$_SERVER['SCRIPT_FILENAME'] = $site . '/spip.php';
-$_SERVER['SCRIPT_NAME'] = '/spip.php';
-$_SERVER['REQUEST_URI'] = '/spip.php';
-$_SERVER['HTTP_HOST'] = '127.0.0.1:' . $port;
-$_SERVER['SERVER_NAME'] = '127.0.0.1';
-$_SERVER['SERVER_PORT'] = $port;
-$_SERVER['REQUEST_METHOD'] = 'GET';
-$_GET = $_POST = $_REQUEST = [];
-
-require $site . '/vendor/autoload.php';
-require $site . '/ecrire/inc_version.php';
-
-include_spip('inc/filtres');
-include_spip('inc/filtres_dates');
-include_spip('inc/filtres_boites');
-include_spip('inc/autoriser');
-include_spip('inc/config');
-include_spip('base/abstract_sql');
-include_spip('inc/plugin');
-include_spip('inc/svp_depoter_distant');
-include_spip('inc/svp_depoter_local');
-include_spip('inc/svp_actionner');
-include_spip('svp_fonctions'); // denormaliser_version()
-
-/** Agir au nom de l'administratrice du site : SVP vérifie les droits. */
-$compte = sql_fetsel('*', 'spip_auteurs', 'statut=' . sql_quote('0minirezo'));
-$GLOBALS['visiteur_session'] = $GLOBALS['auteur_session'] = $compte;
-
-const TABLES = [
-	'spip_mcp_cles',
-	'spip_mcp_clients',
-	'spip_mcp_jetons',
-	'spip_mcp_apercus',
-	'spip_mcp_journal',
-];
+require __DIR__ . '/amorce.php';
 
 function source(): string {
-	return 'http://127.0.0.1:' . (getenv('PORT_SOURCE') ?: '8080') . '/depot.xml';
+	return 'http://127.0.0.1:' . PORT_SOURCE . '/depot.xml';
 }
 
 function paquet_local(): ?array {
@@ -172,7 +130,7 @@ switch ($etape) {
 	case 'etat':
 		$local = paquet_local();
 		$creees = 0;
-		foreach (TABLES as $table) {
+		foreach (TABLES_MCP as $table) {
 			if (sql_showtable($table, true)) {
 				$creees++;
 			}
@@ -186,7 +144,7 @@ switch ($etape) {
 			$local['actif'] ?? '-',
 			!empty($local['maj_version']) ? denormaliser_version($local['maj_version']) : '-',
 			$creees,
-			count(TABLES),
+			count(TABLES_MCP),
 			sql_getfetsel('valeur', 'spip_meta', 'nom=' . sql_quote('mcp_base_version')) ?: '-'
 		);
 		break;

@@ -23,7 +23,7 @@ Il faut `php` avec `pdo_sqlite`, `zip`, `simplexml` et `mbstring`, plus `curl`,
 `unzip` et `git`. Rien d'autre : pas de base de données à servir, pas de
 navigateur, pas de dépendance à installer.
 
-## Les trois parcours
+## Les quatre parcours
 
 **A. Installation neuve.** La version en préparation est installée depuis la
 source. On vérifie que les cinq tables existent, que le plugin est actif à la
@@ -39,6 +39,28 @@ que la ligne et le réglage ont survécu.
 sans jeton en 401 avec un `WWW-Authenticate` complet, et pas une erreur dans le
 journal de SPIP.
 
+**D. Une clé, un aperçu, une écriture confirmée.** Le parcours qui compte : on
+crée une clé API, on tient un aperçu, on vérifie que rien n'a été écrit, puis
+on exécute avec le jeton et on vérifie que l'écriture a bien eu lieu — bon
+titre, bonne rubrique, statut brouillon. Tout passe par le réseau, sur le point
+d'entrée public, comme un assistant le ferait.
+
+Mais l'essentiel est dans les refus, parce que c'est là que vit la garantie du
+plugin. Un aperçu qui écrirait quand même, un jeton rejouable, ou un jeton qui
+accepterait d'autres arguments que ceux montrés, et « rien ne part sans avoir
+été montré » ne veut plus rien dire. Sont donc vérifiés : la clé absente,
+inconnue puis révoquée, chacune refusée ; une clé en lecture seule qui ne voit
+même pas les outils d'écriture et se fait refuser l'écriture ; un jeton
+falsifié ; un jeton présenté avec d'autres arguments que ceux de l'aperçu ; le
+même jeton rejoué après usage. Après chacun de ces refus, on recompte les
+articles : aucun ne doit être apparu.
+
+Enfin le verrou humain, sur une suppression définitive : l'aperçu annonce
+qu'une validation est exigée, l'exécution est refusée et renvoie à l'espace
+privé, puis on pose la validation comme le fait la page privée et l'exécution
+aboutit. Et le journal d'audit porte bien les lignes d'aperçu, d'exécution et
+de refus, attribuées à la clé.
+
 ## Les pièces
 
 | Fichier | Rôle |
@@ -46,7 +68,9 @@ journal de SPIP.
 | `verifier.sh` | l'enchaînement et les vérifications |
 | `preparer-site.sh` | installe un SPIP neuf en SQLite, par son propre installeur piloté en HTTP |
 | `fabriquer-source.sh` | fabrique la source de plugins et les archives, servies en local |
-| `spip/etape.php` | une étape du parcours, dans son propre processus |
+| `spip/amorce.php` | amorce SPIP en ligne de commande, partagée |
+| `spip/etape.php` | une étape du parcours d'installation, dans son propre processus |
+| `spip/connecteur.php` | le parcours D : clé, aperçu, écriture confirmée, refus |
 
 Deux partis pris valent d'être explicités.
 

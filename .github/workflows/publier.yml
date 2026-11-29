@@ -6,8 +6,10 @@
 #
 #   1. la syntaxe de tous les fichiers PHP est vérifiée ;
 #   2. le plugin est installé sur un SPIP neuf depuis sa propre source de
-#      plugins, et mis à jour depuis la version précédente — si l'un des deux
-#      parcours échoue, rien n'est publié ;
+#      plugins, mis à jour depuis la version précédente, puis mené par le
+#      réseau avec une vraie clé API : aperçu, écriture confirmée, et tous les
+#      refus qui tiennent la garantie — si un parcours échoue, rien n'est
+#      publié ;
 #   3. si l'étiquette `v<version>` n'existe pas encore, elle est posée ;
 #   4. `depot.xml` est régénéré et remis sur `main` s'il a bougé ;
 #   5. une release est créée si elle manque, avec la section du journal

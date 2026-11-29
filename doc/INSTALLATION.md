@@ -226,9 +226,10 @@ git commit -am "Version 1.0.1" && git push
 
 Le workflow `.github/workflows/publier.yml` prend la suite. Il vérifie la
 syntaxe de tous les fichiers PHP et la lisibilité du manifeste, puis **installe
-le plugin sur un SPIP neuf depuis cette source même** et le met à jour depuis
-la version précédente (voir [`tests/`](../tests/README.md)). Si l'un des deux
-parcours échoue, rien n'est publié. Sinon il pose l'étiquette `v1.0.1`,
+le plugin sur un SPIP neuf depuis cette source même**, le met à jour depuis la
+version précédente, et le mène par le réseau avec une vraie clé API — aperçu,
+écriture confirmée, et les refus qui tiennent la garantie (voir
+[`tests/`](../tests/README.md)). Si un parcours échoue, rien n'est publié. Sinon il pose l'étiquette `v1.0.1`,
 régénère `depot.xml` et le remet sur `main`, puis crée une release dont les
 notes sont la section correspondante du journal.
 

@@ -5,10 +5,11 @@
 #
 #   tests/verifier.sh [version de SPIP]
 #
-# Trois parcours :
+# Quatre parcours :
 #   A. installation neuve de la version en préparation ;
 #   B. mise à jour depuis la version précédente, si la source en annonce une ;
-#   C. le connecteur répond, et rien n'a protesté dans le journal de SPIP.
+#   C. le connecteur répond, et rien n'a protesté dans le journal de SPIP ;
+#   D. une clé API, un aperçu, une écriture confirmée — et les refus.
 #
 # Ces parcours existent parce que `php -l` ne les voit pas : les trois défauts
 # corrigés en 1.0.1 et 1.0.2 passaient la syntaxe sans broncher et rendaient le
@@ -107,6 +108,18 @@ else
 	echo "  ✗ en-tête WWW-Authenticate absent ou incomplet"
 	echec=1
 fi
+echo "::endgroup::"
+
+echo "::group::D. Clé API, aperçu, écriture confirmée"
+if php "$racine/tests/spip/connecteur.php" "$site"; then
+	echo "  ✓ le parcours du connecteur est passé"
+else
+	echo "  ✗ le parcours du connecteur a échoué"
+	echec=1
+fi
+echo "::endgroup::"
+
+echo "::group::Le journal de SPIP"
 journal="$site/tmp/log/spip.log"
 if [ -f "$journal" ] && grep -iE 'mcp' "$journal" | grep -iqE 'erreur|fatal'; then
 	echo "  ✗ le journal de SPIP signale des erreurs :"
