@@ -15,9 +15,9 @@
 <archive id="v1.0.0" dtd="paquet">
 <zip>
 	<file>v1.0.0.zip</file>
-	<size>181426</size>
-	<date>1795915587</date>
-	<last_commit>2026-11-29 01:26:27</last_commit>
+	<size>184438</size>
+	<date>1795964520</date>
+	<last_commit>2026-11-29 15:02:00</last_commit>
 	<source>https://github.com/nicaille/spip-mcp/tree/v1.0.0</source>
 </zip>
 <multis>
